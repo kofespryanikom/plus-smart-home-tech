@@ -2,7 +2,6 @@ package ru.yandex.practicum.order.service;
 
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.order.dto.*;
 import ru.yandex.practicum.order.entity.Order;
@@ -20,7 +19,6 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class OrderOrchestrationService {
     private final OrderService orderService;
     private final ProductClient productClient;
@@ -28,7 +26,7 @@ public class OrderOrchestrationService {
 
     public OrderDto createOrder(CreateOrderRequest createOrderRequest) {
         Order order = new Order(null, createOrderRequest.customerName(), createOrderRequest.customerEmail(),
-                OrderStatus.CREATED, null, null, LocalDateTime.now());
+                OrderStatus.CONFIRMED, null, null, LocalDateTime.now());
 
         Map<Long, OrderItem> orderItemMap = new HashMap<>();
 
@@ -44,7 +42,7 @@ public class OrderOrchestrationService {
                             " was not found");
                 } catch (FeignException exception) {
                     throw new OrderProcessingException("Failed to fetch product with productId: " +
-                            orderItemRequest.productId() + " with error: " + exception.getMessage());
+                            orderItemRequest.productId());
                 }
 
                 if (!productDto.active()) {
@@ -80,7 +78,7 @@ public class OrderOrchestrationService {
                         " was not found");
             } catch (FeignException exception) {
                 throw new OrderProcessingException("Failed to reserve stock for product with productId: " +
-                        orderItem.getProductId() + " with error: " + exception.getMessage());
+                        orderItem.getProductId());
             }
         }
 

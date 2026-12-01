@@ -6,17 +6,24 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import ru.yandex.practicum.order.dto.CreateOrderRequest;
 import ru.yandex.practicum.order.dto.OrderItemRequest;
+import ru.yandex.practicum.order.dto.ProductDto;
+import ru.yandex.practicum.order.dto.ReserveResponse;
+import ru.yandex.practicum.order.feign.InventoryClient;
+import ru.yandex.practicum.order.feign.ProductClient;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -30,6 +37,34 @@ class OrderServiceAcceptanceTest {
     @Autowired
     private MockMvc mvc;
 
+    @MockBean
+    private ProductClient productClient;
+
+    @MockBean
+    private InventoryClient inventoryClient;
+
+    private final ProductDto lamp = new ProductDto(
+            1L,
+            "Lamp",
+            "Acceptance Smart Lamp",
+            new BigDecimal("4135.00"),
+            true
+    );
+
+    private final ProductDto sensor = new ProductDto(
+            2L,
+            "Sensor",
+            "Acceptance Smart Sensor",
+            new BigDecimal("1000.00"),
+            true
+    );
+
+    private final ReserveResponse reserveResponseForLamp = new ReserveResponse(true, 10,
+            "Success");
+
+    private final ReserveResponse reserveResponseForSensor = new ReserveResponse(true, 3,
+            "Success");
+
     @Autowired
     private ObjectMapper json;
 
@@ -39,39 +74,59 @@ class OrderServiceAcceptanceTest {
                 "Acceptance Buyer",
                 "acceptance-buyer@example.com",
                 List.of(
-                        new OrderItemRequest(1L, "Acceptance Smart Lamp", 2, new BigDecimal("3490.00")),
-                        new OrderItemRequest(2L, "Acceptance Smart Plug", 1, new BigDecimal("1290.00"))
+                        new OrderItemRequest(1L, 2),
+                        new OrderItemRequest(2L, 1)
                 )
         );
+
+        when(productClient.getProductById(1L))
+                .thenReturn(lamp);
+
+        when(productClient.getProductById(2L))
+                .thenReturn(sensor);
+
+        when(inventoryClient.reserveStock(any()))
+                .thenReturn(reserveResponseForLamp, reserveResponseForSensor);
 
         MvcResult createResponse = postJson("/api/orders", request);
 
         assertThat(status(createResponse))
                 .as("POST /api/orders должен создавать заказ и возвращать HTTP 201 Created")
                 .isEqualTo(201);
+
         Map<String, Object> created = readMap(createResponse);
         Long orderId = asLong(created.get("id"));
+
         assertThat(orderId)
                 .as("Созданный заказ должен содержать поле id")
                 .isNotNull();
+
         assertThat(created.get("status"))
-                .as("На текущем этапе новый заказ должен сохраняться в статусе CREATED")
-                .isEqualTo("CREATED");
+                .as("Новый успешно оформленный заказ должен сохраняться в статусе CONFIRMED")
+                .isEqualTo("CONFIRMED");
+
         assertThat(asDecimal(created.get("totalPrice")))
-                .as("order-service должен сам рассчитывать totalPrice по снимку товаров из запроса")
-                .isEqualByComparingTo("8270.00");
+                .as("order-service должен рассчитывать totalPrice по полученным данным товаров")
+                .isEqualByComparingTo("9270.00");
+
         assertThat((List<?>) created.get("items"))
                 .as("Заказ должен хранить позиции заказа")
                 .hasSize(2)
                 .anySatisfy(item -> assertThat((Map<String, Object>) item)
-                        .as("Позиция заказа должна хранить снимок названия и цены товара из запроса")
-                        .containsEntry("productName", "Acceptance Smart Lamp"));
+                        .as("Позиция заказа должна хранить снимок названия товара")
+                        .containsEntry("productName", "Lamp"));
+
+        verify(productClient, times(1)).getProductById(1L);
+        verify(productClient, times(1)).getProductById(2L);
+
+        verify(inventoryClient, times(2)).reserveStock(any());
 
         MvcResult byIdResponse = mvc.perform(get("/api/orders/{id}", orderId)).andReturn();
 
         assertThat(status(byIdResponse))
                 .as("GET /api/orders/{id} должен возвращать созданный заказ")
                 .isEqualTo(200);
+
         assertThat(readMap(byIdResponse).get("customerEmail"))
                 .as("GET /api/orders/{id} должен вернуть заказ с ожидаемым email клиента")
                 .isEqualTo("acceptance-buyer@example.com");
@@ -83,11 +138,13 @@ class OrderServiceAcceptanceTest {
         assertThat(status(byEmailResponse))
                 .as("GET /api/orders/by-email?email=... должен возвращать заказы клиента")
                 .isEqualTo(200);
+
         assertThat(readList(byEmailResponse))
                 .as("Поиск заказов по email должен вернуть созданный заказ")
                 .anySatisfy(item -> assertThat(item)
                         .containsEntry("customerEmail", "acceptance-buyer@example.com"));
     }
+
 
     @Test
     void shouldReturnBadRequestForInvalidOrderPayload() throws Exception {
