@@ -82,6 +82,7 @@ public class InventoryServiceImpl implements InventoryService {
         return InventoryMapper.entityToDto(inventoryItem);
     }
 
+    @Transactional
     @Override
     public ReserveResponse releaseInventoryItem(ReserveRequest reserveRequest) {
         getInventoryItemByProductId(reserveRequest.productId());

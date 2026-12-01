@@ -14,7 +14,9 @@ import ru.yandex.practicum.order.mapper.OrderItemMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -66,22 +68,40 @@ public class OrderOrchestrationService {
 
         order.setTotalPrice(totalPrice);
 
+        List<ReserveRequest> reservedItems = new ArrayList<>();
         for (OrderItem orderItem : orderItemMap.values()) {
+
             try {
-                inventoryClient.reserveStock(new ReserveRequest(orderItem.getProductId(),
-                        orderItem.getQuantity()));
+                ReserveRequest reserveRequest = new ReserveRequest(orderItem.getProductId(), orderItem.getQuantity());
+
+                inventoryClient.reserveStock(reserveRequest);
+
+                reservedItems.add(reserveRequest);
+
             } catch (FeignException.Conflict exception) {
+                releaseReservedOrderItems(reservedItems);
+
                 throw new OrderProcessingException("Failed to reserve stock for product with productId: " +
                         orderItem.getProductId());
             } catch (FeignException.NotFound exception) {
+                releaseReservedOrderItems(reservedItems);
+
                 throw new OrderProcessingException("Product with productId: " + orderItem.getProductId() +
                         " was not found");
             } catch (FeignException exception) {
+                releaseReservedOrderItems(reservedItems);
+
                 throw new OrderProcessingException("Failed to reserve stock for product with productId: " +
                         orderItem.getProductId());
             }
         }
 
         return orderService.saveOrder(order, orderItemMap.values());
+    }
+
+    public void releaseReservedOrderItems(List<ReserveRequest> reservedItems) {
+        for (ReserveRequest reservedItem : reservedItems) {
+            inventoryClient.releaseStock(reservedItem);
+        }
     }
 }
