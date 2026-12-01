@@ -47,4 +47,9 @@ public class InventoryController {
                                                         Long productId) {
         return inventoryService.getInventoryItemByProductId(productId);
     }
+
+    @PostMapping("/release")
+    public ReserveResponse releaseInventoryItem(@RequestBody @Valid ReserveRequest reserveRequest) {
+        return inventoryService.releaseInventoryItem(reserveRequest);
+    }
 }
