@@ -25,4 +25,14 @@ public interface InventoryRepository extends JpaRepository<InventoryItem, Long> 
 
     @Query("SELECT i.availableQuantity FROM InventoryItem i WHERE i.productId = :productId")
     int findAvailableQuantityByProductId(@Param("productId") Long productId);
+
+    @Modifying
+    @Query("""
+            UPDATE InventoryItem i
+            SET i.reservedQuantity = i.reservedQuantity - :quantity,
+                i.availableQuantity = i.availableQuantity + :quantity
+            WHERE i.productId = :productId
+              AND i.reservedQuantity >= :quantity
+            """)
+    int releaseStock(@Param("productId") Long productId, @Param("quantity") int quantity);
 }

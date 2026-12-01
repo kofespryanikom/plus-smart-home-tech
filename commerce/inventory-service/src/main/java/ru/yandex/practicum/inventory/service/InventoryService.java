@@ -17,4 +17,6 @@ public interface InventoryService {
     ReserveResponse reserveInventoryItem(ReserveRequest reserveRequest);
 
     InventoryItemDto getInventoryItemByProductId(Long productId);
+
+    ReserveResponse releaseInventoryItem(ReserveRequest reserveRequest);
 }

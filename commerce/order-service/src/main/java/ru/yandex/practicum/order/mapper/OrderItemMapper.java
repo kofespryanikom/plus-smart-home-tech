@@ -28,9 +28,7 @@ public class OrderItemMapper {
     public static OrderItem fromRequestToEntity(OrderItemRequest orderItemRequest, Order order) {
         return new OrderItem(null,
                 orderItemRequest.productId(),
-                orderItemRequest.productName(),
                 orderItemRequest.quantity(),
-                orderItemRequest.price(),
                 order);
     }
 }

@@ -81,4 +81,25 @@ public class InventoryServiceImpl implements InventoryService {
 
         return InventoryMapper.entityToDto(inventoryItem);
     }
+
+    @Transactional
+    @Override
+    public ReserveResponse releaseInventoryItem(ReserveRequest reserveRequest) {
+        getInventoryItemByProductId(reserveRequest.productId());
+
+        int updatedRows = inventoryRepository.releaseStock(
+                reserveRequest.productId(), reserveRequest.quantity()
+        );
+
+        if (updatedRows == 0) {
+            log.warn("Release exceeds reserved quantity of product with productId {}",
+                    reserveRequest.productId());
+            throw new ConflictException("Release exceeds reserved quantity of product with productId " +
+                    reserveRequest.productId());
+        }
+
+        int available = inventoryRepository.findAvailableQuantityByProductId(reserveRequest.productId());
+        return new ReserveResponse(true, available,
+                "Inventory with productId " + reserveRequest.productId() + " updated successfully");
+    }
 }

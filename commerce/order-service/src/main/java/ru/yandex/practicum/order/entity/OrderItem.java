@@ -24,4 +24,11 @@ public class OrderItem {
     @ManyToOne
     @JoinColumn(name = "order_id")
     private Order order;
+
+    public OrderItem(Long id, Long productId, Integer quantity, Order order) {
+        this.id = id;
+        this.productId = productId;
+        this.quantity = quantity;
+        this.order = order;
+    }
 }
