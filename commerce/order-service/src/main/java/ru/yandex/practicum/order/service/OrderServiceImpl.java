@@ -8,8 +8,6 @@ import ru.yandex.practicum.order.dto.OrderDto;
 import ru.yandex.practicum.order.entity.Order;
 import ru.yandex.practicum.order.entity.OrderItem;
 import ru.yandex.practicum.order.exception.NotFoundException;
-import ru.yandex.practicum.order.feign.InventoryClient;
-import ru.yandex.practicum.order.feign.ProductClient;
 import ru.yandex.practicum.order.mapper.OrderMapper;
 import ru.yandex.practicum.order.repository.OrderItemRepository;
 import ru.yandex.practicum.order.repository.OrderRepository;
