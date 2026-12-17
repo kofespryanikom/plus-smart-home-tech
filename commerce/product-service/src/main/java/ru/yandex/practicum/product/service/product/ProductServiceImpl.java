@@ -27,6 +27,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
 
     @Override
+    @Loggable
     public List<ProductDto> getAllProducts() {
 
         return productRepository.findAllByActive(true).stream()
