@@ -8,11 +8,6 @@ spring:
           enabled: false
 
       routes:
-        - id: product-service
-          uri: lb://product-service
-          predicates:
-            - Path=/api/products/**,/api/categories/**
-
         - id: product-service-read
           uri: lb://product-service
           predicates:
@@ -32,10 +27,10 @@ spring:
                   firstBackoff: 100ms
                   maxBackoff: 500ms
 
-        - id: inventory-service
-          uri: lb://inventory-service
+        - id: product-service
+          uri: lb://product-service
           predicates:
-            - Path=/api/inventory/**
+            - Path=/api/products/**,/api/categories/**
 
         - id: inventory-service-read
           uri: lb://inventory-service
@@ -56,10 +51,10 @@ spring:
                   firstBackoff: 100ms
                   maxBackoff: 500ms
 
-        - id: order-service
-          uri: lb://order-service
+        - id: inventory-service
+          uri: lb://inventory-service
           predicates:
-            - Path=/api/orders/**
+            - Path=/api/inventory/**
 
         - id: order-service
           uri: lb://order-service
@@ -79,6 +74,11 @@ spring:
                 backoff:
                   firstBackoff: 100ms
                   maxBackoff: 500ms
+
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
 
       globalcors:
         add-to-simple-url-handler-mapping: true
