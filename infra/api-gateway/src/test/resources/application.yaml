@@ -6,12 +6,12 @@ spring:
 app:
   security:
     users:
-      - username: ivan
-        password: ivan
+      - username: "ivan"
+        password: "{noop}ivan"
         roles:
-          - USER
-      - username: anna
-        password: anna
+          - "USER"
+      - username: "anna"
+        password: "{noop}anna"
         roles:
-          - USER
-          - ADMIN
+          - "USER"
+          - "ADMIN"

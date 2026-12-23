@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.userdetails.MapReactiveUserDetailsService;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -19,12 +19,11 @@ public class UsersCredentialsConfig {
     private List<UserCredentials> users;
 
     @Bean
-    MapReactiveUserDetailsService userDetailsService(
-            PasswordEncoder passwordEncoder) {
+    MapReactiveUserDetailsService userDetailsService() {
 
         UserDetails[] userDetails = users.stream()
                 .map(user -> User.withUsername(user.getUsername())
-                        .password(passwordEncoder.encode(user.getPassword()))
+                        .password(user.getPassword())
                         .roles(user.getRoles().toArray(String[]::new))
                         .build())
                 .toArray(UserDetails[]::new);
@@ -34,6 +33,6 @@ public class UsersCredentialsConfig {
 
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 }
